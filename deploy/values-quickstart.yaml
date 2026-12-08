@@ -1,0 +1,64 @@
+# 5-minute evaluation values for local Kubernetes clusters (kind, minikube, k3s, Docker Desktop).
+# Bundles Postgres and local admin login; not for production use.
+
+global:
+  createNamespace: false
+  imageTag: "v0.1.43"
+
+secrets:
+  mode: existing
+
+ingress:
+  provider: generic
+
+postgresql:
+  enabled: true
+  storage:
+    size: 4Gi
+
+images:
+  gateway:
+    repository: ghcr.io/rapidataai/poseidon-core-gateway
+  operator:
+    repository: ghcr.io/rapidataai/poseidon-core-operator
+  platform:
+    repository: ghcr.io/rapidataai/poseidon-core-platform
+  vessel:
+    repository: poseidon-vessel
+    tag: "local"
+
+modules:
+  preset: core
+  claude:
+    enabled: true
+
+gateway:
+  replicas: 1
+  packs:
+    org: local
+  publicURL: http://localhost:8080
+  localAuth:
+    enabled: true
+  resources:
+    requests:
+      cpu: 100m
+      memory: 128Mi
+    limits:
+      cpu: "1"
+      memory: 512Mi
+
+operator:
+  resources:
+    requests:
+      cpu: 50m
+      memory: 128Mi
+    limits:
+      cpu: 500m
+      memory: 512Mi
+
+vessel:
+  # Privileged DinD works on local clusters without a gVisor RuntimeClass.
+  dind:
+    mode: privileged
+  agentCpuRequest: "500m"
+  agentMemoryRequest: "1Gi"

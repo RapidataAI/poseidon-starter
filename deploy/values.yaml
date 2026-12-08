@@ -1,0 +1,107 @@
+# Production starter values for helm/poseidon (oci://ghcr.io/rapidataai/poseidon-core-charts/poseidon).
+# Replace YOUR_ORG, example.com domains, and Secret names before deploying.
+
+global:
+  namespace: poseidon
+  # Pin to the exact poseidon-core release tag used in image/Dockerfile.
+  imageTag: "v0.1.43"
+
+sessions:
+  namespace: poseidon-sessions
+
+secrets:
+  mode: existing
+
+ingress:
+  enabled: true
+  host: poseidon.example.com
+  provider: generic
+
+images:
+  gateway:
+    repository: ghcr.io/rapidataai/poseidon-core-gateway
+  operator:
+    repository: ghcr.io/rapidataai/poseidon-core-operator
+  platform:
+    repository: ghcr.io/rapidataai/poseidon-core-platform
+  vessel:
+    repository: ghcr.io/YOUR_ORG/poseidon-vessel
+    tag: "latest" # Pin to the git SHA published by .github/workflows/build-image.yml
+  # pullSecrets:
+  #   - name: ghcr-pull-secret
+
+modules:
+  preset: core
+  claude:
+    enabled: true
+  mcp:
+    enabled: true
+  memory:
+    enabled: true
+  splits:
+    enabled: true
+  write-runs:
+    enabled: true
+
+gatewayDb:
+  urlSecretName: poseidon-gateway-db-url
+  # caSecretName: poseidon-pg-ca
+
+gateway:
+  packs:
+    org: acme
+  admins:
+    - admin@example.com
+  authz:
+    # Fail-closed; grant roles via OIDC roleMap or Settings -> Members.
+    defaultRole: ""
+  oidc:
+    enabled: true
+    issuerURL: https://auth.example.com
+    clientID: poseidon
+    clientAuth: secret
+    clientSecretName: poseidon-oidc-client
+    redirectURL: https://poseidon.example.com/auth/callback
+    cookieDomain: .poseidon.example.com
+    cookieSecretName: poseidon-oidc-cookie
+    groupsClaim: groups
+    roleMap:
+      platform-admins: admin
+      engineering: member
+      stakeholders: viewer
+  # Optional blob storage for dump, transcripts/Salvage, and pack cache:
+  # blob:
+  #   backend: s3 # s3 | gcs | fs
+  # s3:
+  #   endpoint: "" # Empty for AWS S3; set URL for MinIO/R2
+  #   region: us-east-1
+  #   forcePathStyle: false
+  #   credentialsSecret:
+  #     name: "" # Empty for IRSA / EKS Pod Identity
+  # dump:
+  #   bucket: acme-poseidon-dump
+  # transcripts:
+  #   bucket: acme-poseidon-transcripts
+
+# Optional VCS integration (omit if not wiring a VCS module yet):
+# vcs:
+#   provider: github
+#   host: github.com
+#   defaultNamespace: YOUR_ORG
+#   allowedNamespaces:
+#     - YOUR_ORG
+
+vessel:
+  # Use a distinct parent domain from gateway.oidc.cookieDomain so non-SSO ports never receive cookies.
+  baseDomain: sessions.example-apps.net
+  clusterIssuer: letsencrypt-prod
+  # Set to your internal CA ClusterIssuer once created.
+  sessionCertIssuer: ""
+  runner:
+    mode: pod
+  dind:
+    mode: gvisor
+  storage:
+    createStorageClass: false
+    storageClass: gp3
+  retentionDays: 14

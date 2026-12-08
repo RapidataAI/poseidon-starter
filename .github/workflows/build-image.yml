@@ -1,0 +1,68 @@
+name: Build org vessel image
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'image/**'
+      - '.github/workflows/build-image.yml'
+  pull_request:
+    paths:
+      - 'image/**'
+      - '.github/workflows/build-image.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set image repository name
+        id: meta
+        run: |
+          owner="${GITHUB_REPOSITORY_OWNER,,}"
+          echo "image=ghcr.io/${owner}/poseidon-vessel" >> "$GITHUB_OUTPUT"
+
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Build image locally for verification
+        uses: docker/build-push-action@v6
+        with:
+          context: ./image
+          load: true
+          push: false
+          tags: poseidon-vessel:ci
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Verify image/which.golden on PATH
+        run: |
+          want=$(cat image/which.golden)
+          probe='missing=0; while read -r n; do [ -z "$n" ] || command -v "$n" >/dev/null || { echo "  missing: $n"; missing=1; }; done; exit $missing'
+          for shell in "bash -c" "bash -lc"; do
+            docker run --rm -i --entrypoint "" poseidon-vessel:ci $shell "$probe" <<<"$want"
+          done
+
+      - name: Log in to GHCR
+        if: github.event_name != 'pull_request'
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Push org vessel image
+        if: github.event_name != 'pull_request'
+        uses: docker/build-push-action@v6
+        with:
+          context: ./image
+          push: true
+          tags: |
+            ${{ steps.meta.outputs.image }}:${{ github.sha }}
+            ${{ steps.meta.outputs.image }}:latest
+          cache-from: type=gha
