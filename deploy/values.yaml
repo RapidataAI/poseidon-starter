@@ -1,21 +1,22 @@
-# Production starter values for helm/poseidon (oci://ghcr.io/rapidataai/poseidon-core-charts/poseidon).
-# Replace YOUR_ORG, example.com domains, and Secret names before deploying.
+# Production values for helm/poseidon (oci://ghcr.io/rapidataai/poseidon-core-charts/poseidon).
+# Replace YOUR_ORG, acme and example.com before deploying; every key is documented in the chart's values.yaml.
 
 global:
   namespace: poseidon
-  # Pin to the exact poseidon-core release tag used in image/Dockerfile.
-  imageTag: "v0.1.43"
+  createNamespace: false          # You create the namespace and its Secrets first
+  imageTag: "v0.1.57"             # Same poseidon-core release as OS_IMAGE in image/Dockerfile
 
 sessions:
-  namespace: poseidon-sessions
+  namespace: poseidon-sessions    # Keeps session Services out of the control-plane namespace
 
 secrets:
-  mode: existing
+  mode: existing                  # Secrets you create with kubectl (chart default: external-secrets)
 
 ingress:
-  enabled: true
+  enabled: true                   # Envoy Gateway + HTTPRoutes + extAuth SecurityPolicies
   host: poseidon.example.com
-  provider: generic
+  provider: generic               # gke on Google Kubernetes Engine
+  clusterIssuer: letsencrypt-prod # Public ClusterIssuer for dashboard and session certificates
 
 images:
   gateway:
@@ -26,14 +27,14 @@ images:
     repository: ghcr.io/rapidataai/poseidon-core-platform
   vessel:
     repository: ghcr.io/YOUR_ORG/poseidon-vessel
-    tag: "latest" # Pin to the git SHA published by .github/workflows/build-image.yml
-  # pullSecrets:
-  #   - name: ghcr-pull-secret
+    tag: "<git-sha>"              # The SHA .github/workflows/build-image.yml pushed
+  pullSecrets:
+    - name: ghcr-pull-secret      # Drop if the cluster can pull the org image without one
 
 modules:
-  preset: core
+  preset: core                    # Enables dump and transcripts
   claude:
-    enabled: true
+    enabled: true                 # No agent harness is enabled by default
   mcp:
     enabled: true
   memory:
@@ -45,63 +46,55 @@ modules:
 
 gatewayDb:
   urlSecretName: poseidon-gateway-db-url
-  # caSecretName: poseidon-pg-ca
+  # caSecretName: poseidon-pg-ca  # Mounts ca.crt for sslmode=verify-full
 
 gateway:
   packs:
     org: acme
-  admins:
-    - admin@example.com
   authz:
-    # Fail-closed; grant roles via OIDC roleMap or Settings -> Members.
-    defaultRole: ""
+    defaultRole: none             # Fail-closed: grant roles via IdP groups or Settings › Members
+    admins:
+      - admin@example.com
+    roleMap:
+      platform-admins: admin
+      engineering: member
+      stakeholders: viewer
   oidc:
     enabled: true
     issuerURL: https://auth.example.com
     clientID: poseidon
-    clientAuth: secret
+    clientAuth: secret            # none | secret | assertion
     clientSecretName: poseidon-oidc-client
     redirectURL: https://poseidon.example.com/auth/callback
     cookieDomain: .poseidon.example.com
     cookieSecretName: poseidon-oidc-cookie
     groupsClaim: groups
-    roleMap:
-      platform-admins: admin
-      engineering: member
-      stakeholders: viewer
-  # Optional blob storage for dump, transcripts/Salvage, and pack cache:
-  # blob:
-  #   backend: s3 # s3 | gcs | fs
-  # s3:
-  #   endpoint: "" # Empty for AWS S3; set URL for MinIO/R2
-  #   region: us-east-1
-  #   forcePathStyle: false
-  #   credentialsSecret:
-  #     name: "" # Empty for IRSA / EKS Pod Identity
-  # dump:
-  #   bucket: acme-poseidon-dump
-  # transcripts:
-  #   bucket: acme-poseidon-transcripts
 
-# Optional VCS integration (omit if not wiring a VCS module yet):
+vessel:
+  # Must fall under gateway.oidc.cookieDomain so Envoy extAuth receives the OIDC cookie on session subdomains
+  baseDomain: poseidon.example.com
+  sessionCertIssuer: ""           # Your internal CA ClusterIssuer; "" disables exposed ports
+  runner:
+    mode: pod                     # Approved write runs execute in dedicated pods
+  dind:
+    mode: gvisor                  # Needs a gvisor RuntimeClass; privileged on a dedicated pool otherwise
+  storage:
+    createStorageClass: false
+    storageClass: gp3             # Your cluster's ReadWriteOnce StorageClass
+  retentionDays: 14
+
+# Optional blob storage for the file dump, transcripts/Salvage and the pack cache:
+# storage:
+#   backend: s3                   # s3 | gcs | fs
+#   bucket: acme-poseidon
+#   s3:
+#     region: us-east-1
+#     credentialsSecret:
+#       name: ""                  # Empty uses the pod IAM role (IRSA / EKS Pod Identity)
+
+# Optional, only with an out-of-tree VCS provider module enabled under modules.<id>:
 # vcs:
 #   provider: github
 #   host: github.com
 #   defaultNamespace: YOUR_ORG
-#   allowedNamespaces:
-#     - YOUR_ORG
-
-vessel:
-  # Use a distinct parent domain from gateway.oidc.cookieDomain so non-SSO ports never receive cookies.
-  baseDomain: sessions.example-apps.net
-  clusterIssuer: letsencrypt-prod
-  # Set to your internal CA ClusterIssuer once created.
-  sessionCertIssuer: ""
-  runner:
-    mode: pod
-  dind:
-    mode: gvisor
-  storage:
-    createStorageClass: false
-    storageClass: gp3
-  retentionDays: 14
+#   allowedNamespaces: [YOUR_ORG]

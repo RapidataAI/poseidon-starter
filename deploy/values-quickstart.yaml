@@ -3,7 +3,7 @@
 
 global:
   createNamespace: false
-  imageTag: "v0.1.43"
+  imageTag: "v0.1.57"
 
 secrets:
   mode: existing
