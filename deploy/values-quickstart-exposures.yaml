@@ -1,0 +1,30 @@
+# Optional overlay on values-quickstart.yaml: session hosts and exposed ports on a laptop, over plain HTTP.
+# Browsers resolve every *.localhost name to loopback, so no DNS, TLS or cert-manager is involved; the
+# chart refuses http:// for any other host. Needs Envoy Gateway in the cluster and host port 80 reaching
+# Envoy (kind: extraPortMappings to the nodePort below; k3d and Docker Desktop serve the LoadBalancer).
+#
+#   helm upgrade --install poseidon oci://ghcr.io/rapidataai/poseidon-core-charts/poseidon -n poseidon --create-namespace \
+#     -f deploy/values-quickstart.yaml -f deploy/values-quickstart-exposures.yaml ...
+#
+# Then open http://poseidon.localhost (Chrome or Firefox; Safari keeps no cookies on these hosts).
+
+gateway:
+  publicURL: http://poseidon.localhost
+
+ingress:
+  enabled: true
+  host: poseidon.localhost
+  envoy:
+    replicas: 1
+    resources:
+      requests:
+        cpu: 50m
+        memory: 128Mi
+      limits:
+        memory: 512Mi
+    service:
+      type: NodePort
+      nodePort: 30080
+
+vessel:
+  baseDomain: poseidon.localhost
