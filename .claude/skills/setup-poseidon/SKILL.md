@@ -152,11 +152,63 @@ causes are no room on the node or an unbound volume. If it shows `ErrImageNeverP
 Tell the person what this local install does **not** do:
 
 - Only one person can sign in, through the local admin login.
-- There are no session subdomains or exposed ports, because there is no ingress.
+- There are no session subdomains or exposed ports, because there is no ingress. Section 3.6 adds
+  them on `*.poseidon.localhost` if they want an agent to serve them a page.
 - Pull requests don't open. Core ships no VCS provider module.
 - There is no file dump or Salvage, because there is no blob storage.
 
-### 3.6 Finish
+### 3.6 Optional: session hosts and exposed ports
+
+Offer this once the first vessel works: it lets an agent hand them a link to a dev server it runs
+(`http://<name>.<vessel>.poseidon.localhost`). Their browser resolves every `*.localhost` name to
+their own machine, so it needs no DNS, certificate or CA. Port 80 is bound to `127.0.0.1` only,
+because the traffic is unencrypted.
+It needs a release whose chart ships `values-quickstart-exposures.yaml`; on an older one, stop.
+
+1. **Browser.** It works in Chrome or Firefox. Safari refuses the sign-in cookies on
+   `http://*.localhost`, so say so before they start.
+2. **Port 80.** Check `lsof -iTCP:80 -sTCP:LISTEN` shows nothing. Then route it to Envoy:
+   - **kind:** an existing cluster cannot gain a port mapping. Confirm they are fine recreating it,
+     then create it with this config and reload the image (3.2):
+
+     ```yaml
+     kind: Cluster
+     apiVersion: kind.x-k8s.io/v1alpha4
+     nodes:
+       - role: control-plane
+         extraPortMappings:
+           - containerPort: 30080
+             hostPort: 80
+             listenAddress: 127.0.0.1
+     ```
+
+   - **k3d:** create the cluster with `-p "127.0.0.1:80:80@loadbalancer" --k3s-arg "--disable=traefik@server:*"` (k3s's bundled Traefik would hold port 80), load the image with
+     `k3d image import poseidon-vessel:local -c <name>`, and add
+     `--set ingress.envoy.service.type=LoadBalancer` to the install in step 4.
+   - **Anything else** (Docker Desktop, minikube): stop. Their load balancers bind every interface,
+     and this traffic is unencrypted.
+3. **Envoy Gateway.**
+
+   ```bash
+   helm install eg oci://docker.io/envoyproxy/gateway-helm --version v1.10.0 \
+     -n envoy-gateway-system --create-namespace --wait
+   ```
+
+4. **Install** with the 3.3 command plus `-f deploy/values-quickstart-exposures.yaml` after
+   `-f deploy/values-quickstart.yaml`. Then check:
+
+   ```bash
+   kubectl -n poseidon wait gateway/poseidon gateway/poseidon-sessions --for=condition=Programmed --timeout=3m
+   curl -fsS --resolve poseidon.localhost:80:127.0.0.1 http://poseidon.localhost/health
+   ```
+
+5. **Open `http://poseidon.localhost`** instead of the port-forward and sign in again. The dashboard
+   moves there because the terminal must share its site.
+6. **First page.** In a new chat they ask: "Serve a small example website on port 4000 and give me
+   its link." The link opens after one sign-in hop. If it shows a wake page, the dev server is not
+   listening yet; if it loops back to the login page, they are on Safari.
+
+### 3.7 Finish
 
 Offer to clean up when they are done:
 
