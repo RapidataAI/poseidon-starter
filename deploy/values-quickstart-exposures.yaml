@@ -2,7 +2,8 @@
 # Browsers resolve every *.localhost name to loopback, so no DNS, TLS or cert-manager is involved; the
 # chart refuses http:// for any other host. Needs Envoy Gateway in the cluster and the host's loopback
 # port 80 reaching Envoy: kind maps 127.0.0.1:80 to the nodePort below (extraPortMappings); on k3d set
-# ingress.envoy.service.type=LoadBalancer and create the cluster with -p "127.0.0.1:80:80@loadbalancer".
+# ingress.envoy.service.type=LoadBalancer and create the cluster with -p "127.0.0.1:80:80@loadbalancer"
+# --k3s-arg "--disable=traefik@server:*" (the bundled Traefik would hold port 80).
 #
 #   helm upgrade --install poseidon oci://ghcr.io/rapidataai/poseidon-core-charts/poseidon -n poseidon --create-namespace \
 #     -f deploy/values-quickstart.yaml -f deploy/values-quickstart-exposures.yaml ...

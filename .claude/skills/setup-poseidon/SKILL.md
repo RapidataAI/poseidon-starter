@@ -182,7 +182,7 @@ It needs a release whose chart ships `values-quickstart-exposures.yaml`; on an o
              listenAddress: 127.0.0.1
      ```
 
-   - **k3d:** create the cluster with `-p "127.0.0.1:80:80@loadbalancer"`, and add
+   - **k3d:** create the cluster with `-p "127.0.0.1:80:80@loadbalancer" --k3s-arg "--disable=traefik@server:*"` (k3s's bundled Traefik would hold port 80), and add
      `--set ingress.envoy.service.type=LoadBalancer` to the install in step 4.
    - **Anything else** (Docker Desktop, minikube): stop. Their load balancers bind every interface,
      and this traffic is unencrypted.
