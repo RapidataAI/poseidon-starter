@@ -126,14 +126,14 @@ and Postgres stuck `Pending` (no default StorageClass).
 ### 3.4 Open the dashboard
 
 ```bash
-kubectl -n poseidon logs deploy/poseidon-gateway | grep -i "local authentication"
+kubectl -n poseidon get secret poseidon-local-auth -o jsonpath='{.data.POSEIDON_LOCAL_AUTH_PASSWORD}' | base64 -d
 kubectl -n poseidon port-forward svc/poseidon-gateway 8080:8080
 ```
 
 Run the port-forward in the background, or ask the person to keep it running in a terminal. Check
 that `curl -fsS http://localhost:8080/health` succeeds. Then give them the URL
-`http://localhost:8080`, the email `admin@poseidon.local`, and the generated password from the log
-line.
+`http://localhost:8080`, the email `admin@poseidon.local`, and the generated password from the
+`poseidon-local-auth` Secret, which survives gateway restarts and upgrades.
 
 ### 3.5 First vessel
 
