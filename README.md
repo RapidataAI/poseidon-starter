@@ -18,58 +18,21 @@ Click **Use this template** to create a private repository in your GitHub organi
 
 ---
 
-## 5-minute local quickstart (`kind` / `minikube` / Docker Desktop)
+## Get started
 
-No external Postgres, OIDC, DNS, TLS, or Ingress controller required:
+**With your coding agent (recommended).** Clone this repo (or your copy of it), open Claude Code, Codex or Cursor in it, and ask it to *set up Poseidon*. It follows [`.claude/skills/setup-poseidon/SKILL.md`](.claude/skills/setup-poseidon/SKILL.md) and works with you step by step:
 
-```bash
-# 1. Build your local org vessel image (non-:latest tag so Kubernetes uses IfNotPresent)
-docker build -t poseidon-vessel:local ./image
+- it asks what it cannot detect;
+- it checks every prerequisite before using it;
+- it verifies each step;
+- it never asks you to paste a secret into the chat.
 
-# 2. Load it into your local cluster (skip on Docker Desktop)
-kind load docker-image poseidon-vessel:local
-# or: minikube image load poseidon-vessel:local
+In Claude Code, run `/setup-poseidon`.
 
-# 3. Install Poseidon from the official OCI Helm chart
-helm upgrade --install poseidon oci://ghcr.io/rapidataai/poseidon-core-charts/poseidon \
-  --version 0.1.43 \
-  --namespace poseidon --create-namespace \
-  -f deploy/values-quickstart.yaml
+**By hand.** Pick one of the two paths, which share nothing:
 
-# 4. Forward the gateway and read the generated local admin password
-kubectl -n poseidon logs deploy/poseidon-gateway | grep -i "local authentication"
-kubectl -n poseidon port-forward svc/poseidon-gateway 8080:8080
-```
-
-Open `http://localhost:8080` and sign in as `admin@poseidon.local`.
-
----
-
-## Production deployment
-
-1. **Customize `image/Dockerfile`** with any compilers, SDKs, or internal CLIs your repos need (under `/usr/local/bin`), list them in `image/which.golden`, and push to `main`. GitHub Actions will publish `ghcr.io/<your-org>/poseidon-vessel:<sha>`.
-2. **Create the required Kubernetes Secrets** in the `poseidon` namespace:
-   ```bash
-   kubectl create namespace poseidon
-
-   kubectl -n poseidon create secret generic poseidon-gateway-db-url \
-     --from-literal=DATABASE_URL='postgres://poseidon:CHANGE_ME@pg.example.internal:5432/poseidon?sslmode=require'
-
-   kubectl -n poseidon create secret generic poseidon-oidc-cookie \
-     --from-literal=OIDC_COOKIE_SECRET="$(openssl rand -hex 32)"
-
-   kubectl -n poseidon create secret generic poseidon-oidc-client \
-     --from-literal=OIDC_CLIENT_SECRET='CHANGE_ME'
-   ```
-   If your org vessel image is private, also create an image pull secret (`ghcr-pull-secret`) and uncomment `images.pullSecrets` in `deploy/values.yaml`.
-3. **Edit `deploy/values.yaml`** to replace `YOUR_ORG`, `acme`, `example.com` hosts, `images.vessel.tag` (pin to the built git SHA), storage class, and optional blob storage / VCS config.
-4. **Install with Helm (or point an ArgoCD multi-source Application at the OCI chart + this repo):**
-   ```bash
-   helm upgrade --install poseidon oci://ghcr.io/rapidataai/poseidon-core-charts/poseidon \
-     --version 0.1.43 \
-     --namespace poseidon \
-     -f deploy/values.yaml
-   ```
+- **[Try it locally](https://poseidon.codes/start/quickstart/)**: about 5 minutes on `kind`, `minikube` or Docker Desktop with `deploy/values-quickstart.yaml`. It is for evaluating Poseidon, not for a team.
+- **[Deploy for your team](https://poseidon.codes/self-host/kubernetes-helm/)**: click **Use this template** to make a private copy. Then CI builds your org image, and you install with `deploy/values.yaml` on your cluster with OIDC, external PostgreSQL and Envoy Gateway.
 
 ---
 
