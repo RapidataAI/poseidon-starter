@@ -161,7 +161,8 @@ Tell the person what this local install does **not** do:
 
 Offer this once the first vessel works: it lets an agent hand them a link to a dev server it runs
 (`http://<name>.<vessel>.poseidon.localhost`). Their browser resolves every `*.localhost` name to
-their own machine, so it needs no DNS, certificate or CA, and nothing is reachable from elsewhere.
+their own machine, so it needs no DNS, certificate or CA. Port 80 is bound to `127.0.0.1` only,
+because the traffic is unencrypted.
 It needs a release whose chart ships `values-quickstart-exposures.yaml`; on an older one, stop.
 
 1. **Browser.** It works in Chrome or Firefox. Safari refuses the sign-in cookies on
@@ -181,8 +182,10 @@ It needs a release whose chart ships `values-quickstart-exposures.yaml`; on an o
              listenAddress: 127.0.0.1
      ```
 
-   - **k3d:** create the cluster with `-p "80:80@loadbalancer"`.
-   - **Docker Desktop:** nothing to do; it serves the Envoy load balancer on `localhost:80`.
+   - **k3d:** create the cluster with `-p "127.0.0.1:80:80@loadbalancer"`, and add
+     `--set ingress.envoy.service.type=LoadBalancer` to the install in step 4.
+   - **Anything else** (Docker Desktop, minikube): stop. Their load balancers bind every interface,
+     and this traffic is unencrypted.
 3. **Envoy Gateway.**
 
    ```bash
