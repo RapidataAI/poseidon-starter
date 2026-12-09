@@ -4,7 +4,7 @@
 global:
   namespace: poseidon
   createNamespace: false          # You create the namespace and its Secrets first
-  imageTag: "v0.1.57"             # Same poseidon-core release as OS_IMAGE in image/Dockerfile
+  imageTag: "v0.1.66"             # Same poseidon-core release as OS_IMAGE in image/Dockerfile
 
 sessions:
   namespace: poseidon-sessions    # Keeps session Services out of the control-plane namespace
@@ -66,12 +66,11 @@ gateway:
     clientAuth: secret            # none | secret | assertion
     clientSecretName: poseidon-oidc-client
     redirectURL: https://poseidon.example.com/auth/callback
-    cookieDomain: .poseidon.example.com
     cookieSecretName: poseidon-oidc-cookie
     groupsClaim: groups
 
 vessel:
-  # Must fall under gateway.oidc.cookieDomain so Envoy extAuth receives the OIDC cookie on session subdomains
+  # Keep on the dashboard's registrable domain, or the dashboard cannot frame the vessel terminal
   baseDomain: poseidon.example.com
   sessionCertIssuer: ""           # Your internal CA ClusterIssuer; "" disables exposed ports
   runner:

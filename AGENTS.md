@@ -17,3 +17,6 @@ Poseidon itself is `RapidataAI/poseidon-core`. Never fork it or vendor it here.
   in `*.local.yaml`, which is gitignored.
 - Keep one `poseidon-core` release tag in all three places: `image/Dockerfile` (`OS_IMAGE`),
   `global.imageTag`, and the chart version.
+- `render-values.yml` renders every `deploy/values*.yaml` against that release's chart; run the same
+  `helm template` locally before pushing a values change. `values-quickstart-*.yaml` are overlays on
+  `values-quickstart.yaml` and render on top of it.

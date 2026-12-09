@@ -51,7 +51,7 @@ curl -fsS https://api.github.com/repos/RapidataAI/poseidon-core/releases/latest 
 If neither works, ask the person for the tag. Then confirm the tag is installable:
 
 ```bash
-export POSEIDON_TAG=v0.1.57   # the tag you found
+export POSEIDON_TAG=v0.1.66   # the tag you found
 helm show chart oci://ghcr.io/rapidataai/poseidon-core-charts/poseidon --version "${POSEIDON_TAG#v}"
 docker buildx imagetools inspect "ghcr.io/rapidataai/poseidon-core-os:${POSEIDON_TAG}" >/dev/null && echo os image ok
 ```
@@ -199,7 +199,7 @@ verify. Every row fills one or more keys in `deploy/values.yaml`.
 | Envoy Gateway | `kubectl get crd gateways.gateway.networking.k8s.io` and `kubectl get gatewayclass` | the CRD exists and a GatewayClass is `Accepted` | `ingress.enabled: true`. If it is missing, they install Envoy Gateway first (gateway.envoyproxy.io). |
 | cert-manager | `kubectl get clusterissuers` | a public issuer is `Ready` | `ingress.clusterIssuer` |
 | Internal CA issuer *(optional)* | Same list; ask which issuer is the internal CA | it is `Ready` and is not ACME | `vessel.sessionCertIssuer`. Leave it `""` to skip exposed ports for now. |
-| Hostnames | Ask for the dashboard host, for example `poseidon.acme.com` | — | `ingress.host`, `gateway.oidc.redirectURL`, `cookieDomain` (`.` + host), `vessel.baseDomain` (= host) |
+| Hostnames | Ask for the dashboard host, for example `poseidon.acme.com` | — | `ingress.host`, `gateway.oidc.redirectURL`, `vessel.baseDomain` (= host) |
 | DNS | — | `dig +short <host>` and `dig +short test123.<host>` both resolve to the Envoy Gateway load balancer (`kubectl get svc -A \| grep envoy`) | Re-check this after install if the load balancer address only appears then. |
 | StorageClass | `kubectl get storageclass` | it supports ReadWriteOnce, and the vessel nodes can attach it | `vessel.storage.storageClass` |
 | Docker isolation | `kubectl get runtimeclass gvisor` | it exists | `vessel.dind.mode: gvisor`. Otherwise use `privileged`, only on a dedicated vessel node pool (`vessel.nodeSelector`). |
