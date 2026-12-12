@@ -1,0 +1,66 @@
+name: Render Helm values
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'deploy/**'
+      - 'image/Dockerfile'
+      - '.github/workflows/render-values.yml'
+  pull_request:
+    paths:
+      - 'deploy/**'
+      - 'image/Dockerfile'
+      - '.github/workflows/render-values.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: read
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: azure/setup-helm@v4
+
+      - name: Check one poseidon-core release everywhere
+        id: pin
+        run: |
+          tag=$(sed -nE 's|^ARG OS_IMAGE=ghcr\.io/rapidataai/poseidon-core-os:(v[0-9.]+)$|\1|p' image/Dockerfile)
+          [ -n "$tag" ] || { echo "::error file=image/Dockerfile::no OS_IMAGE release tag"; exit 1; }
+          bad=0
+          for f in deploy/values*.yaml; do
+            while IFS= read -r t; do
+              [ "$t" = "$tag" ] || { echo "::error file=$f::global.imageTag $t, image/Dockerfile $tag"; bad=1; }
+            done < <(sed -nE 's|^  imageTag: "([^"]+)".*|\1|p' "$f")
+          done
+          [ "$bad" = 0 ]
+          echo "version=${tag#v}" >> "$GITHUB_OUTPUT"
+
+      # The chart is private: GITHUB_TOKEN reads it only once the package grants this repo Actions access.
+      - name: Log in to GHCR
+        env:
+          GHCR_TOKEN: ${{ secrets.GHCR_READ_TOKEN || secrets.GITHUB_TOKEN }}
+        run: echo "$GHCR_TOKEN" | helm registry login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+
+      - name: Render every values file against the pinned chart
+        env:
+          VERSION: ${{ steps.pin.outputs.version }}
+        run: |
+          helm pull oci://ghcr.io/rapidataai/poseidon-core-charts/poseidon --version "$VERSION" --untar -d "$RUNNER_TEMP"
+          chart="$RUNNER_TEMP/poseidon"
+          fail=0
+          for f in deploy/values*.yaml; do
+            case "$f" in
+              *.local.yaml) continue ;;
+              deploy/values-quickstart-*.yaml) set -- -f deploy/values-quickstart.yaml -f "$f" ;;
+              *) set -- -f "$f" ;;
+            esac
+            echo "::group::$*"
+            if helm template poseidon "$chart" -n poseidon "$@" > /dev/null; then echo ok; else echo "::error file=$f::does not render against chart $VERSION"; fail=1; fi
+            echo "::endgroup::"
+          done
+          [ "$fail" = 0 ]

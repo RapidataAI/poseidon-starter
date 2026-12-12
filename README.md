@@ -12,6 +12,8 @@ Click **Use this template** to create a private repository in your GitHub organi
 | `.github/workflows/build-image.yml` | Builds, verifies `which.golden`, and pushes `ghcr.io/<your-org>/poseidon-vessel` to GHCR. |
 | `deploy/values.yaml` | Production Helm values for `oci://ghcr.io/rapidataai/poseidon-core-charts/poseidon`. |
 | `deploy/values-quickstart.yaml` | 5-minute evaluation values for `kind`, `minikube`, `k3s`, or Docker Desktop. |
+| `.github/workflows/render-values.yml` | Renders every `deploy/values*.yaml` with `helm template` against the chart of the pinned release, and checks that `image/Dockerfile` and `global.imageTag` name the same release. |
+| `renovate.json` | Opens one PR per `poseidon-core` release that bumps `OS_IMAGE` and every `global.imageTag` together. |
 
 > **Where do org skills, rules, secrets, and MCP servers live?**  
 > Manage them in the Poseidon dashboard under **Settings → What sessions get** (stored in PostgreSQL's versioned pack store, so changes take effect on new sessions without rebuilding images or redeploying).
@@ -37,6 +39,19 @@ In Claude Code, run `/setup-poseidon`.
 ---
 
 ## Upgrading to a new `poseidon-core` release
+
+With [Renovate](https://docs.renovatebot.com/) installed on your copy, each release arrives as a PR that CI renders against the new chart; on a red render, the release changed a Helm key you set. After it merges, set `images.vessel.tag` to the SHA `build-image.yml` pushed.
+
+### CI credentials
+
+`poseidon-core`'s images and chart are private GHCR packages, so both workflows log in to `ghcr.io` before pulling them. Give them read access in one of two ways:
+
+- **Package access (no secret):** in the package settings of `poseidon-core-os` and `poseidon-core-charts/poseidon`, under **Manage Actions access**, add this repository with the **Read** role. `GITHUB_TOKEN` then reads them.
+- **`GHCR_READ_TOKEN` secret:** a token with `read:packages` from an account that can read both packages. It takes precedence over `GITHUB_TOKEN`.
+
+Renovate needs the same read access to see new tags: store a `read:packages` token as the Renovate secret `GITHUB_PACKAGES_TOKEN` (used in `renovate.json`'s `hostRules`).
+
+### By hand
 
 1. Bump `OS_IMAGE` in `image/Dockerfile` to the new `vX.Y.Z` tag and push to `main` so CI builds your updated org image.
 2. Bump `global.imageTag`, `images.vessel.tag`, and the Helm `--version` (`X.Y.Z`) together, then run `helm upgrade`.

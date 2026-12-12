@@ -1,0 +1,43 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": ["config:recommended"],
+  "enabledManagers": ["dockerfile", "custom.regex"],
+  "hostRules": [
+    {
+      "description": "poseidon-core images and chart are private on GHCR: a token with read:packages.",
+      "matchHost": "ghcr.io",
+      "hostType": "docker",
+      "username": "x-access-token",
+      "password": "{{ secrets.GITHUB_PACKAGES_TOKEN }}"
+    }
+  ],
+  "customManagers": [
+    {
+      "description": "global.imageTag follows the poseidon-core-os tag in image/Dockerfile.",
+      "customType": "regex",
+      "managerFilePatterns": ["/^deploy/values[^/]*\\.yaml$/"],
+      "matchStrings": ["\\n  imageTag: \"(?<currentValue>v[0-9.]+)\""],
+      "datasourceTemplate": "docker",
+      "depNameTemplate": "ghcr.io/rapidataai/poseidon-core-os"
+    },
+    {
+      "description": "A `# renovate:` comment directly above an ARG pin in a Dockerfile.",
+      "customType": "regex",
+      "managerFilePatterns": ["/(^|/)Dockerfile$/"],
+      "matchStrings": [
+        "#\\s*renovate:\\s*datasource=(?<datasource>\\S+)\\s+depName=(?<depName>\\S+)\\s*\\n\\s*ARG\\s+[A-Za-z0-9_]+=\"?(?<currentValue>[^\"\\s\\\\]+)\"?"
+      ]
+    }
+  ],
+  "packageRules": [
+    {
+      "description": "One poseidon-core release in image/Dockerfile and every global.imageTag, in one PR per release; render-values.yml renders it against that chart.",
+      "matchPackageNames": ["ghcr.io/rapidataai/poseidon-core-os"],
+      "groupName": "poseidon-core",
+      "versioning": "regex:^v(?<major>\\d+)\\.(?<minor>\\d+)\\.(?<patch>\\d+)$",
+      "separateMinorPatch": false,
+      "separateMajorMinor": false,
+      "schedule": ["at any time"]
+    }
+  ]
+}
