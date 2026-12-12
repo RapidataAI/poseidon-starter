@@ -1,6 +1,6 @@
 # Minimal org vessel image: poseidon-core-os plus Claude Code (no public Poseidon image ships Claude Code).
 # Add org toolchains under /usr/local/bin and executable boot hooks under image/init.d/.
-ARG OS_IMAGE=ghcr.io/rapidataai/poseidon-core-os:v0.1.66
+ARG OS_IMAGE=ghcr.io/rapidataai/poseidon-core-os:v0.1.91
 FROM ${OS_IMAGE}
 
 USER root

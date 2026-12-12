@@ -51,7 +51,7 @@ curl -fsS https://api.github.com/repos/RapidataAI/poseidon-core/releases/latest 
 If neither works, ask the person for the tag. Then confirm the tag is installable:
 
 ```bash
-export POSEIDON_TAG=v0.1.66   # the tag you found
+export POSEIDON_TAG=v0.1.91   # the tag you found
 helm show chart oci://ghcr.io/rapidataai/poseidon-core-charts/poseidon --version "${POSEIDON_TAG#v}"
 docker buildx imagetools inspect "ghcr.io/rapidataai/poseidon-core-os:${POSEIDON_TAG}" >/dev/null && echo os image ok
 ```
@@ -153,7 +153,7 @@ Tell the person what this local install does **not** do:
 
 - Only one person can sign in, through the local admin login.
 - There are no session subdomains or exposed ports, because there is no ingress.
-- Pull requests don't open. Core ships no VCS provider module.
+- Pull requests don't open: the `github` module is off, and it needs a GitHub App that can reach the gateway.
 - There is no file dump or Salvage, because there is no blob storage.
 
 ### 3.6 Finish
@@ -209,7 +209,7 @@ verify. Every row fills one or more keys in `deploy/values.yaml`.
 | Org image pull | Is the registry private to the cluster? | `kubectl -n poseidon get secret ghcr-pull-secret` after 4.3 | `images.vessel.repository`, `images.vessel.tag` (the SHA from 4.1), `images.pullSecrets` |
 | Secrets backend | `kubectl get crd externalsecrets.external-secrets.io` | — | `secrets.mode: existing` unless they want External Secrets |
 | Blob storage *(optional)* | Ask: S3, GCS, filesystem, or none | the bucket exists and the gateway's ServiceAccount can reach it (IRSA, Workload Identity or a key Secret) | `storage.*`. Without it there is no file dump, transcript archive or Salvage. |
-| VCS *(optional)* | Explain that core ships no VCS provider module | — | Leave `vcs.*` commented out unless they have a provider module. |
+| GitHub *(optional)* | Ask whether agents should clone, push and open PRs; they need a GitHub App (poseidon.codes/self-host/github) | `kubectl -n poseidon get secret poseidon-github` | `vcs.*` and `modules.github.*`, from the commented block in `deploy/values.yaml`. Leave it commented out otherwise. |
 
 ### 4.3 Write and validate
 
