@@ -12,6 +12,7 @@ Click **Use this template** to create a private repository in your GitHub organi
 | `.github/workflows/build-image.yml` | Builds, verifies `which.golden`, and pushes `ghcr.io/<your-org>/poseidon-vessel` to GHCR. |
 | `deploy/values.yaml` | Production Helm values for `oci://ghcr.io/rapidataai/poseidon-core-charts/poseidon`. |
 | `deploy/values-quickstart.yaml` | 5-minute evaluation values for `kind`, `minikube`, `k3s`, or Docker Desktop. |
+| `deploy/values-quickstart-exposures.yaml` | Optional overlay for the quickstart: the live terminal and exposed ports on `*.poseidon.localhost`. |
 
 > **Where do org skills, rules, secrets, and MCP servers live?**  
 > Manage them in the Poseidon dashboard under **Settings → What sessions get** (stored in PostgreSQL's versioned pack store, so changes take effect on new sessions without rebuilding images or redeploying).

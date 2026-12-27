@@ -51,7 +51,7 @@ curl -fsS https://api.github.com/repos/RapidataAI/poseidon-core/releases/latest 
 If neither works, ask the person for the tag. Then confirm the tag is installable:
 
 ```bash
-export POSEIDON_TAG=v0.1.57   # the tag you found
+export POSEIDON_TAG=v0.1.274   # the tag you found
 helm show chart oci://ghcr.io/rapidataai/poseidon-core-charts/poseidon --version "${POSEIDON_TAG#v}"
 docker buildx imagetools inspect "ghcr.io/rapidataai/poseidon-core-os:${POSEIDON_TAG}" >/dev/null && echo os image ok
 ```
@@ -199,13 +199,13 @@ verify. Every row fills one or more keys in `deploy/values.yaml`.
 | Envoy Gateway | `kubectl get crd gateways.gateway.networking.k8s.io` and `kubectl get gatewayclass` | the CRD exists and a GatewayClass is `Accepted` | `ingress.enabled: true`. If it is missing, they install Envoy Gateway first (gateway.envoyproxy.io). |
 | cert-manager | `kubectl get clusterissuers` | a public issuer is `Ready` | `ingress.clusterIssuer` |
 | Internal CA issuer *(optional)* | Same list; ask which issuer is the internal CA | it is `Ready` and is not ACME | `vessel.sessionCertIssuer`. Leave it `""` to skip exposed ports for now. |
-| Hostnames | Ask for the dashboard host, for example `poseidon.acme.com` | — | `ingress.host`, `gateway.oidc.redirectURL`, `cookieDomain` (`.` + host), `vessel.baseDomain` (= host) |
+| Hostnames | Ask for the dashboard host, for example `poseidon.acme.com` | — | `ingress.host`, `gateway.oidc.redirectURL`, `vessel.baseDomain` (= host) |
 | DNS | — | `dig +short <host>` and `dig +short test123.<host>` both resolve to the Envoy Gateway load balancer (`kubectl get svc -A \| grep envoy`) | Re-check this after install if the load balancer address only appears then. |
 | StorageClass | `kubectl get storageclass` | it supports ReadWriteOnce, and the vessel nodes can attach it | `vessel.storage.storageClass` |
 | Docker isolation | `kubectl get runtimeclass gvisor` | it exists | `vessel.dind.mode: gvisor`. Otherwise use `privileged`, only on a dedicated vessel node pool (`vessel.nodeSelector`). |
-| PostgreSQL | Ask for the host and database. The person creates the URL Secret themselves. | They run `psql "$DATABASE_URL" -c "select name from pg_available_extensions where name in ('vector','ltree')"` and both names come back | `gatewayDb.urlSecretName`. Add `gatewayDb.caSecretName` for `sslmode=verify-full`. |
+| PostgreSQL | Ask for the host and database. The person creates the URL Secret themselves. | They run `psql "$DATABASE_URL" -c "select name from pg_available_extensions where name in ('vector','ltree')"` and both names come back | `database.urlSecretName`. Add `database.caSecretName` for `sslmode=verify-full`. |
 | OIDC | Ask for the issuer URL and client ID | `curl -fsS <issuer>/.well-known/openid-configuration \| jq .issuer` returns the same URL; the client allows redirect `https://<host>/auth/callback` | `gateway.oidc.*`. `clientAuth` is `secret` unless they use a public client. |
-| Roles | Ask for the admin emails and IdP group names | — | `gateway.authz.admins`, `gateway.authz.roleMap`, `groupsClaim`. Keep `defaultRole: none`. |
+| Roles | Ask for the admin emails and IdP group names | — | `gateway.authz.admins`, `groupsClaim`. Each IdP group gets a `PoseidonRoleBinding` (Group subject) applied to the gateway's namespace after install; nobody else holds a role. |
 | Org image pull | Is the registry private to the cluster? | `kubectl -n poseidon get secret ghcr-pull-secret` after 4.3 | `images.vessel.repository`, `images.vessel.tag` (the SHA from 4.1), `images.pullSecrets` |
 | Secrets backend | `kubectl get crd externalsecrets.external-secrets.io` | — | `secrets.mode: existing` unless they want External Secrets |
 | Blob storage *(optional)* | Ask: S3, GCS, filesystem, or none | the bucket exists and the gateway's ServiceAccount can reach it (IRSA, Workload Identity or a key Secret) | `storage.*`. Without it there is no file dump, transcript archive or Salvage. |
