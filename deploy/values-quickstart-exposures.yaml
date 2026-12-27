@@ -5,8 +5,8 @@
 # ingress.envoy.service.type=LoadBalancer and create the cluster with -p "127.0.0.1:80:80@loadbalancer"
 # --k3s-arg "--disable=traefik@server:*" (the bundled Traefik would hold port 80).
 #
-#   helm upgrade --install poseidon helm/poseidon -n poseidon --create-namespace \
-#     -f helm/poseidon/values-quickstart.yaml -f helm/poseidon/values-quickstart-exposures.yaml ...
+#   helm upgrade --install poseidon oci://ghcr.io/rapidataai/poseidon-core-charts/poseidon -n poseidon --create-namespace \
+#     -f deploy/values-quickstart.yaml -f deploy/values-quickstart-exposures.yaml ...
 #
 # Then open http://poseidon.localhost (Chrome or Firefox; Safari keeps no cookies on these hosts).
 
