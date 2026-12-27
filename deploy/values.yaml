@@ -4,7 +4,7 @@
 global:
   namespace: poseidon
   createNamespace: false          # You create the namespace and its Secrets first
-  imageTag: "v0.1.57"             # Same poseidon-core release as OS_IMAGE in image/Dockerfile
+  imageTag: "v0.1.274"             # Same poseidon-core release as OS_IMAGE in image/Dockerfile
 
 sessions:
   namespace: poseidon-sessions    # Keeps session Services out of the control-plane namespace
@@ -31,6 +31,10 @@ images:
   pullSecrets:
     - name: ghcr-pull-secret      # Drop if the cluster can pull the org image without one
 
+imagePullSecret:
+  enabled: true                   # Vessel and run pods pull the private org image with it; drop with pullSecrets
+  createSecret: false             # The ghcr-pull-secret you created with kubectl
+
 modules:
   preset: core                    # Enables dump and transcripts
   claude:
@@ -44,7 +48,7 @@ modules:
   write-runs:
     enabled: true
 
-gatewayDb:
+database:
   urlSecretName: poseidon-gateway-db-url
   # caSecretName: poseidon-pg-ca  # Mounts ca.crt for sslmode=verify-full
 
@@ -52,26 +56,20 @@ gateway:
   packs:
     org: acme
   authz:
-    defaultRole: none             # Fail-closed: grant roles via IdP groups or Settings › Members
-    admins:
+    admins:                       # Everyone else needs a PoseidonRoleBinding to a group or to them
       - admin@example.com
-    roleMap:
-      platform-admins: admin
-      engineering: member
-      stakeholders: viewer
   oidc:
     enabled: true
     issuerURL: https://auth.example.com
     clientID: poseidon
     clientAuth: secret            # none | secret | assertion
     clientSecretName: poseidon-oidc-client
-    redirectURL: https://poseidon.example.com/auth/callback
-    cookieDomain: .poseidon.example.com
+    redirectURL: https://poseidon.example.com/auth/callback   # Its host is the only one the session cookie reaches
     cookieSecretName: poseidon-oidc-cookie
     groupsClaim: groups
 
 vessel:
-  # Must fall under gateway.oidc.cookieDomain so Envoy extAuth receives the OIDC cookie on session subdomains
+  # Each vessel host gets its own host-only cookie; keep them on the dashboard's domain so it can frame the terminal
   baseDomain: poseidon.example.com
   sessionCertIssuer: ""           # Your internal CA ClusterIssuer; "" disables exposed ports
   runner:
@@ -92,9 +90,8 @@ vessel:
 #     credentialsSecret:
 #       name: ""                  # Empty uses the pod IAM role (IRSA / EKS Pod Identity)
 
-# Optional, only with an out-of-tree VCS provider module enabled under modules.<id>:
+# Optional: with modules.github on, or another VCS provider module
 # vcs:
-#   provider: github
 #   host: github.com
 #   defaultNamespace: YOUR_ORG
 #   allowedNamespaces: [YOUR_ORG]
