@@ -4,7 +4,7 @@
 global:
   namespace: poseidon
   createNamespace: false          # You create the namespace and its Secrets first
-  imageTag: "v0.2.2"             # Same poseidon-core release as OS_IMAGE in image/Dockerfile
+  imageTag: "v0.2.3"             # Same poseidon-core release as OS_IMAGE in image/Dockerfile
 
 sessions:
   namespace: poseidon-sessions    # Keeps session Services out of the control-plane namespace
