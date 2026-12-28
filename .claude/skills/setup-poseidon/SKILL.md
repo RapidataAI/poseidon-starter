@@ -51,7 +51,7 @@ curl -fsS https://api.github.com/repos/RapidataAI/poseidon-core/releases/latest 
 If neither works, ask the person for the tag. Then confirm the tag is installable:
 
 ```bash
-export POSEIDON_TAG=v0.2.2   # the tag you found
+export POSEIDON_TAG=v0.2.3   # the tag you found
 helm show chart oci://ghcr.io/rapidataai/poseidon-core-charts/poseidon --version "${POSEIDON_TAG#v}"
 docker buildx imagetools inspect "ghcr.io/rapidataai/poseidon-core-os:${POSEIDON_TAG}" >/dev/null && echo os image ok
 ```
